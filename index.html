@@ -267,6 +267,8 @@ const ta=$('#entries'), area=$('#wheels'), tpl=$('#wtpl');
 const aw=()=>wheels[active];
 const saveW=()=>{store.set('wheels',wheels.map(w=>({name:w.name,entries:w.entries,size:w.size,pal:w.pal})));store.set('active',active)};
 const anySpin=()=>wheels.some(w=>w.spinning);
+/* act on release, so a press is never lost; the click that follows is ignored */
+function tap(el,fn){let t=0;el.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;t=Date.now();fn()});el.addEventListener('click',()=>{if(Date.now()-t<800)return;fn()})}
 
 /* ---------- entries ---------- */
 function parseLine(raw){const l=raw.trim();if(!l)return null;const m=l.match(/^(.*?)\s*\*\s*(\d+(?:\.\d+)?)$/);
@@ -315,7 +317,7 @@ function build(){
     const go=()=>{select(w);spin([w])};w.cv.onclick=go;w.hub.onclick=go;
     el.querySelector('.chip').onclick=()=>{select(w);setPanel(false)};
     area.appendChild(el);ro.observe(w.cv);update(w,false);
-    if(i===0&&wheels.length>1){const m=document.createElement('div');m.className='mid';m.innerHTML='<button class="go big" type="button">SPIN</button>';m.firstChild.onclick=()=>spin(wheels);area.appendChild(m)}
+    if(i===0&&wheels.length>1){const m=document.createElement('div');m.className='mid';m.innerHTML='<button class="go big" type="button">SPIN</button>';tap(m.firstChild,()=>spin(wheels));area.appendChild(m)}
   });
   chrome(true);
 }
@@ -386,7 +388,7 @@ function spin(list){
   });
   chrome(false);
 }
-$('#spinAll').onclick=()=>spin(wheels);
+tap($('#spinAll'),()=>spin(wheels));
 
 /* ---------- winners ---------- */
 let shown=[];
@@ -395,7 +397,7 @@ function showWin(wins){
   for(const {w,s} of wins){results.unshift({name:s.name,col:s.col,t:Date.now(),wheel:w.name});shown.push({w,name:s.name,col:s.col,txt:s.txt,done:false})}
   results=results.slice(0,500);store.set('results',results);renderResults();renderWin();
   const wasOpen=!$('#winOv').hidden;$('#winOv').hidden=false;if(!wasOpen)$('#wAgain').focus();
-  fanfare();confetti([...new Set(wins.flatMap(x=>PAL[x.w.pal][1]))]);startCd();
+  fanfare();confetti([...new Set(wins.flatMap(x=>PAL[x.w.pal][1]))]);startCd();wake();
 }
 let cdT=null;
 function stopCd(){clearInterval(cdT);cdT=null;$('#wCd').textContent=''}
@@ -410,8 +412,8 @@ function renderWin(){
 }
 function closeWin(){stopCd();if($('#winOv').hidden)return;$('#winOv').hidden=true;
   if(cfg.auto)shown.forEach(x=>{if(!x.done&&wheels.includes(x.w))removeName(x.w,x.name,false)});shown=[];(aw().hub||document.body).focus()}
-$('#wClose').onclick=closeWin;
-$('#wAgain').onclick=()=>{const ws=[...new Set(shown.map(x=>x.w))].filter(w=>wheels.includes(w));closeWin();spin(ws.length?ws:wheels)};
+function again(){const ws=[...new Set(shown.map(x=>x.w))].filter(w=>wheels.includes(w));closeWin();spin(ws.length?ws:wheels)}
+tap($('#wClose'),closeWin);tap($('#wAgain'),again);
 $('#winOv').addEventListener('click',e=>{if(e.target.id==='winOv')closeWin()});
 
 /* ---------- results ---------- */
@@ -504,11 +506,11 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clea
 
 /* ---------- keys ---------- */
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();spin(wheels)}
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!$('#winOv').hidden)again();else spin(wheels)}
   else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg();else if(!$('#savOv').hidden)closeSav();else if(document.body.classList.contains('focus'))setFocus(false)}
 });
 
-let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);if(document.body.classList.contains('focus'))idleT=setTimeout(()=>document.body.classList.add('idle'),2000)}
+let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);if(document.body.classList.contains('focus'))idleT=setTimeout(()=>{if($('#winOv').hidden)document.body.classList.add('idle')},2000)}
 ['mousemove','pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));
 function setFocus(on){document.body.classList.toggle('focus',on);store.set('focus',on);chrome(false);wake()}
 $('#focusBtn').onclick=()=>{setFocus(true);toast('Clean view. Press Esc, or move the mouse and click \u201cShow controls\u201d in the corner.')};
