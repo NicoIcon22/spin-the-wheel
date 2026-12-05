@@ -10,8 +10,8 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 **Wheels**
 - One wheel to start; **+ Add wheel** adds a second one (2 at most). The second wheel can't be removed once added.
-- Each wheel has its own name, entries, colour palette and **Size** slider (160 to 900 px).
-- Click a wheel or its **Spin** button to spin that wheel. **Spin all** (or Ctrl/Cmd + Enter) spins both together.
+- Each wheel has its own name, entries, colour palette and **Size** control (160 to 900 px): drag the slider, or use the arrow buttons beside it to change the size 1 px at a time (hold an arrow to keep going).
+- Click a wheel or its **Spin** button to spin that wheel. **Spin all** (the big button just below the wheels, or Ctrl/Cmd + Enter) spins both together.
 - Spin animation: the wheel slows down gradually, with a ticking sound and a pointer that flicks at each slice.
 
 **Entries panel (right side)**
@@ -66,3 +66,4 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 6. Added Hide panel / Show panel to the header.
 7. Published to GitHub Pages; fixed the wheel switcher showing with only one wheel.
 8. Added Save / Load for wheel setups, with backup code and file.
+9. Added arrow buttons to the Size control for 1 px steps; moved Spin all to just below the wheels.
