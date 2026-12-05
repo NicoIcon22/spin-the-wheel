@@ -38,8 +38,8 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 - Sound on/off, confetti on/off, remove winners automatically when the popup closes, show the Spin button in Clean view.
 
 **Clean view**
-- **Clean view** (the yellow button at the start of the header) hides the title, buttons, panel, size controls and wheel names, leaving just the wheels and the **Spin** button. After 2 seconds without moving the mouse, the corner **Show controls** button and the mouse pointer fade out too.
-- To hide the Spin button as well, turn off **Show the Spin button in Clean view** in Customize. You can still spin by clicking a wheel or pressing Ctrl/Cmd + Enter.
+- **Clean view** (the yellow button at the start of the header) hides the title, buttons, panel, size controls and wheel names, leaving just the wheels (with their own Spin buttons in the centre) and a big **SPIN** button between the two wheels that spins both. With only one wheel, the Spin button sits below it. After 2 seconds without moving the mouse, the corner **Show controls** button and the mouse pointer fade out too.
+- To hide the big SPIN button as well, turn off **Show the Spin button in Clean view** in Customize. You can still spin by clicking a wheel or pressing Ctrl/Cmd + Enter.
 - Press Esc, or move the mouse and click **Show controls** in the top-right corner, to bring everything back. The page remembers which mode you were in.
 
 **Other**
@@ -75,3 +75,4 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 9. Added arrow buttons to the Size control for 1 px steps; moved Spin all to just below the wheels.
 10. Added Wheels only mode; renamed Spin all to Spin; first visit starts with the Pitches and Chords wheels.
 11. Renamed Wheels only to Clean view and moved it to the front of the header; the corner button and mouse pointer now fade out; option to hide the Spin button in Clean view.
+12. Clean view: big SPIN button between the two wheels; the small Spin buttons stay in the wheel centres.
