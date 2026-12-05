@@ -258,7 +258,9 @@ const SAMPLES=['Ali\nBeatriz\nCharles\nDiya\nEric\nFatima\nGabriel\nHanna','Pizz
 const store={get(k,d){try{const v=localStorage.getItem('wheel:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wheel:'+k,JSON.stringify(v))}catch(e){}}};
 const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false,focusSpin:true,autoClose:false,acSec:5,autoSpin:false},store.get('cfg',{}));
 const clampSize=v=>Math.max(160,Math.min(900,Math.round(v)||560));
-const mkWheel=(o,i)=>({name:String(o.name||`Wheel ${i+1}`),entries:String(o.entries??''),size:clampSize(+o.size),pal:PAL[o.pal]?o.pal:DPAL[i%4],rot:0,segs:[],spinning:false,undo:[]});
+/* phones: wheels open at 340 px (the size slider still works) */
+const MOBILE=matchMedia('(max-width: 600px)').matches, MOBILE_SIZE=340;
+const mkWheel=(o,i)=>({name:String(o.name||`Wheel ${i+1}`),entries:String(o.entries??''),size:MOBILE?MOBILE_SIZE:clampSize(+o.size),pal:PAL[o.pal]?o.pal:DPAL[i%4],rot:0,segs:[],spinning:false,undo:[]});
 let saved=store.get('wheels',null);
 if(!Array.isArray(saved)||!saved.length)saved=DEFAULTS;
 let wheels=saved.slice(0,MAXW).map(mkWheel), active=Math.max(0,Math.min(+store.get('active',0)||0,wheels.length-1));
@@ -338,7 +340,7 @@ function select(w){const i=wheels.indexOf(w);if(i<0||i===active)return;active=i;
 $('#addW').onclick=()=>{
   if(wheels.length>=MAXW||anySpin())return;const i=wheels.length,cols=Math.min(i+1,2);
   const per=clampSize(Math.min(560,(area.clientWidth-28*(cols-1))/cols-5));
-  wheels.forEach(w=>{if(w.size>per)w.size=per});
+  if(!MOBILE)wheels.forEach(w=>{if(w.size>per)w.size=per});
   wheels.push(mkWheel({entries:SAMPLES[i%SAMPLES.length],size:per},i));active=i;saveW();build();
   toast(`${wheels[i].name} added. Edit its entries on the right.`)};
 
