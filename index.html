@@ -45,8 +45,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 <style>
 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,370px);gap:clamp(20px,3vw,40px);align-items:start;max-width:1400px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px) 40px}
 .wheels{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:center}
-.wcol{width:max(min(100%,var(--sz,560px)),min(100%,380px));display:flex;flex-direction:column;align-items:center;gap:10px}
-.wbox{position:relative;width:min(100%,var(--sz,560px));aspect-ratio:1}
+.wcol{width:min(100%,var(--sz,560px));display:flex;flex-direction:column;align-items:center;gap:10px}
+.wbox{position:relative;width:100%;aspect-ratio:1}
 .wbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;filter:drop-shadow(0 18px 30px rgba(5,10,50,.45))}
 .hub{position:absolute;left:50%;top:50%;width:19%;aspect-ratio:1;min-height:0;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:#14183a;border:5px solid var(--accent);font-family:Fredoka,sans-serif;font-size:clamp(12px,calc(var(--sz,560px)*.04),24px);font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.3);padding:0;transition:transform .15s}
 .hub:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.06)}.hub:disabled{cursor:default;color:#8a8fb5}
@@ -65,7 +65,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .hint{color:rgba(255,255,255,.85);font-size:14px;text-align:center;margin:18px 0 0}
 kbd{font:600 13px Nunito,sans-serif;background:rgba(255,255,255,.18);border-radius:6px;padding:1px 6px}
 .stage.full{grid-template-columns:minmax(0,1fr)}.stage.full .side{display:none}
-body.focus .top,body.focus .side,body.focus .wbar,body.focus .hint{display:none}
+body.focus .top,body.focus .side,body.focus .wbar,body.focus .hint,body.focus .gsz{display:none}
+.gsz{display:flex;justify-content:center;margin-top:20px;color:#fff;font-size:14px;font-weight:700}.gsz .szl{width:min(100%,480px)}
 body.focus .stage{grid-template-columns:minmax(0,1fr);min-height:100vh;align-content:center}
 .exitf{position:fixed;top:12px;right:12px;z-index:30;opacity:.45;min-height:40px;padding:0 14px;font-size:14px}.exitf:hover,.exitf:focus-visible{opacity:1}
 body:not(.focus) .exitf{display:none}
@@ -77,6 +78,7 @@ body.focus.nospin .allrow,body.focus.nospin .mid{display:none}
 <main class="stage" id="stage">
   <div>
     <div class="wheels" id="wheels"></div>
+    <div class="gsz"><div class="szl" id="gsz"><span>Size</span><button class="arr" type="button" data-d="-1" aria-label="Make smaller"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="range" id="gszR" aria-label="Size of the wheels" min="160" max="900" step="1"><button class="arr" type="button" data-d="1" aria-label="Make bigger"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="szv" id="gszV"></span></div></div>
     <div class="allrow"><button class="go big" id="spinAll" type="button" hidden>Spin</button></div>
     <button class="ghost exitf" id="exitF" type="button">Show controls</button>
     <p class="hint" id="hint">Click the wheel or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin</p>
@@ -90,7 +92,6 @@ body.focus.nospin .allrow,body.focus.nospin .mid{display:none}
       </div>
       <div class="wbar">
         <button class="chip" type="button" title="Edit this wheel's entries"></button>
-        <div class="szl"><span>Size</span><button class="arr" type="button" data-d="-1" aria-label="Make smaller"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="range" min="160" max="900" step="1"><button class="arr" type="button" data-d="1" aria-label="Make bigger"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="szv"></span></div>
       </div>
     </div>
   </template>
@@ -306,22 +307,13 @@ function build(){
   wheels.forEach((w,i)=>{
     const el=tpl.content.firstElementChild.cloneNode(true);w.el=el;
     w.cv=el.querySelector('canvas');w.ctx=w.cv.getContext('2d');w.ptr=el.querySelector('.ptr');w.hub=el.querySelector('.hub');
-    const rng=el.querySelector('input'),out=el.querySelector('.szv');
-    el.style.setProperty('--sz',w.size+'px');rng.value=w.size;out.textContent=w.size+' px';
-    rng.setAttribute('aria-label',`Size of ${w.name}`);
-    const setSize=v=>{w.size=clampSize(v);rng.value=w.size;el.style.setProperty('--sz',w.size+'px');out.textContent=w.size+' px';saveW()};
-    rng.oninput=()=>setSize(+rng.value);
-    el.querySelectorAll('.arr').forEach(b=>{const d=+b.dataset.d;let t1,t2,held=false;
-      const stop=()=>{clearTimeout(t1);clearInterval(t2)};
-      b.addEventListener('pointerdown',()=>{held=false;stop();t1=setTimeout(()=>{held=true;t2=setInterval(()=>setSize(w.size+d*2),50)},400)});
-      ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
-      b.addEventListener('click',()=>{if(held){held=false;return}setSize(w.size+d)})});
+    w.size=wheels[0].size;el.style.setProperty('--sz',w.size+'px');
     const go=()=>{select(w);spin([w])};w.cv.onclick=go;w.hub.onclick=go;
     el.querySelector('.chip').onclick=()=>{select(w);setPanel(false)};
     area.appendChild(el);ro.observe(w.cv);update(w,false);
     if(i===0&&wheels.length>1){const m=document.createElement('div');m.className='mid';m.innerHTML='<button class="go big" type="button">SPIN</button>';tap(m.firstChild,()=>spin(wheels));area.appendChild(m)}
   });
-  chrome(true);
+  showSize();chrome(true);
 }
 function chrome(fillInputs){
   const many=wheels.length>1, w=aw();
@@ -343,6 +335,16 @@ $('#addW').onclick=()=>{
   if(!MOBILE)wheels.forEach(w=>{if(w.size>per)w.size=per});
   wheels.push(mkWheel({entries:SAMPLES[i%SAMPLES.length],size:per},i));active=i;saveW();build();
   toast(`${wheels[i].name} added. Edit its entries on the right.`)};
+
+/* ---------- one Size control for all wheels ---------- */
+function showSize(){const v=wheels[0].size;$('#gszR').value=v;$('#gszV').textContent=v+' px'}
+function setSizeAll(v){v=clampSize(v);wheels.forEach(w=>{w.size=v;if(w.el)w.el.style.setProperty('--sz',v+'px')});showSize();saveW()}
+$('#gszR').oninput=e=>setSizeAll(+e.target.value);
+document.querySelectorAll('#gsz .arr').forEach(b=>{const d=+b.dataset.d;let t1,t2,held=false;
+  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  b.addEventListener('pointerdown',()=>{held=false;stop();t1=setTimeout(()=>{held=true;t2=setInterval(()=>setSizeAll(wheels[0].size+d*2),50)},400)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('click',()=>{if(held){held=false;return}setSizeAll(wheels[0].size+d)})});
 
 /* ---------- wheel drawing ---------- */
 function fit(ctx,t,max){if(ctx.measureText(t).width<=max)return t;let s=t;while(s.length>1&&ctx.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'}
