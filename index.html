@@ -156,6 +156,8 @@ textarea:read-only{opacity:.7}
 .wl{display:inline-block;padding:2px 12px;border-radius:20px;font-size:13px;font-weight:700}
 .wname{font-size:clamp(30px,7vw,50px);padding:10px 0 18px;overflow-wrap:anywhere}
 .racts{color:var(--muted);font-weight:700;font-size:14px;padding-bottom:16px}
+.cd{margin:0;padding:4px 24px 0;text-align:center;color:var(--muted);font-weight:700;font-size:15px}.cd:empty{display:none}
+.subopt{margin:4px 0 6px 30px;display:grid;gap:8px}.subopt .fld{font-weight:600}
 .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:14px 24px 22px}
 .pri{background:var(--hot);color:#fff}.pri:hover{filter:brightness(1.08)}
 .body{padding:8px 24px 0;display:grid;gap:18px}
@@ -182,6 +184,7 @@ textarea:read-only{opacity:.7}
   <div class="card">
     <div class="band" id="wBand">We have a winner!</div>
     <div id="wRows"></div>
+    <p class="cd" id="wCd" aria-live="polite"></p>
     <div class="acts"><button class="btn" id="wClose" type="button">Close</button><button class="pri" id="wAgain" type="button">Spin again</button></div>
   </div>
 </div>
@@ -191,13 +194,18 @@ textarea:read-only{opacity:.7}
     <div class="band" style="background:var(--hot)" id="cfgH">Customize</div>
     <div class="body">
       <label class="fld">Page title<input type="text" id="sTitle" maxlength="60"></label>
-      <label class="fld">Spin time: <span id="sDurOut"></span><input type="range" id="sDur" min="1" max="20" step="1"></label>
+      <label class="fld"><span>Spin time: <span id="sDurOut"></span></span><input type="range" id="sDur" min="1" max="20" step="1"></label>
       <div id="palBox" style="display:grid;gap:18px"></div>
       <div>
         <label class="tog"><input type="checkbox" id="sSound">Ticking and fanfare sounds</label>
         <label class="tog"><input type="checkbox" id="sConf">Confetti on win</label>
         <label class="tog"><input type="checkbox" id="sAuto">Remove winners automatically</label>
         <label class="tog"><input type="checkbox" id="sFSpin">Show the Spin button in Clean view</label>
+        <label class="tog"><input type="checkbox" id="sAC">Close the winner message automatically</label>
+        <div class="subopt" id="acOpts">
+          <label class="fld"><span>After <span id="sACOut"></span></span><input type="range" id="sACs" min="1" max="30" step="1"></label>
+          <label class="tog"><input type="checkbox" id="sAS">Then spin again automatically</label>
+        </div>
       </div>
     </div>
     <div class="acts"><button class="pri" id="cfgClose" type="button">Done</button></div>
@@ -248,7 +256,7 @@ const DPAL=['carnival','ocean','sunset','pastel'];
 const DEFAULTS=[{name:'Pitches',entries:'A\nA#/Bb\nB\nC\nC#/Db\nD\nEb/D#\nE\nF\nF#/Gb\nG\nG#/Ab',size:420,pal:'carnival'},{name:'Chords',entries:'Major\nMinor\nDominant',size:420,pal:'ocean'}];
 const SAMPLES=['Ali\nBeatriz\nCharles\nDiya\nEric\nFatima\nGabriel\nHanna','Pizza\nTacos\nSushi\nBurgers\nCurry\nSalad','Monday\nTuesday\nWednesday\nThursday\nFriday','Red\nBlue\nGreen\nYellow'];
 const store={get(k,d){try{const v=localStorage.getItem('wheel:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wheel:'+k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false,focusSpin:true},store.get('cfg',{}));
+const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false,focusSpin:true,autoClose:false,acSec:5,autoSpin:false},store.get('cfg',{}));
 const clampSize=v=>Math.max(160,Math.min(900,Math.round(v)||560));
 const mkWheel=(o,i)=>({name:String(o.name||`Wheel ${i+1}`),entries:String(o.entries??''),size:clampSize(+o.size),pal:PAL[o.pal]?o.pal:DPAL[i%4],rot:0,segs:[],spinning:false,undo:[]});
 let saved=store.get('wheels',null);
@@ -387,15 +395,20 @@ function showWin(wins){
   for(const {w,s} of wins){results.unshift({name:s.name,col:s.col,t:Date.now(),wheel:w.name});shown.push({w,name:s.name,col:s.col,txt:s.txt,done:false})}
   results=results.slice(0,500);store.set('results',results);renderResults();renderWin();
   const wasOpen=!$('#winOv').hidden;$('#winOv').hidden=false;if(!wasOpen)$('#wAgain').focus();
-  fanfare();confetti([...new Set(wins.flatMap(x=>PAL[x.w.pal][1]))]);
+  fanfare();confetti([...new Set(wins.flatMap(x=>PAL[x.w.pal][1]))]);startCd();
 }
+let cdT=null;
+function stopCd(){clearInterval(cdT);cdT=null;$('#wCd').textContent=''}
+function startCd(){stopCd();if(!cfg.autoClose)return;let n=cfg.acSec;
+  const show=()=>{$('#wCd').textContent=(cfg.autoSpin?'Spinning again in ':'Closing in ')+n+'\u2026'};show();
+  cdT=setInterval(()=>{if(--n>0)return show();stopCd();const ws=[...new Set(shown.map(x=>x.w))].filter(w=>wheels.includes(w));closeWin();if(cfg.autoSpin)spin(ws.length?ws:wheels)},1000)}
 function renderWin(){
   const one=shown.length===1,b=$('#wBand');b.textContent=one?'We have a winner!':'We have winners!';
   b.style.background=one?shown[0].col:'var(--hot)';b.style.color=one?shown[0].txt:'#fff';
   $('#wRows').innerHTML=shown.map(x=>`<div class="wrow">${wheels.length>1?`<span class="wl" style="background:${x.col};color:${x.txt}">${esc(x.w.name)}</span>`:''}<h2 class="wname">${esc(x.name)}</h2>${
       cfg.auto?'<div class="racts">Will be removed from the wheel when you close this</div>':''}</div>`).join('');
 }
-function closeWin(){if($('#winOv').hidden)return;$('#winOv').hidden=true;
+function closeWin(){stopCd();if($('#winOv').hidden)return;$('#winOv').hidden=true;
   if(cfg.auto)shown.forEach(x=>{if(!x.done&&wheels.includes(x.w))removeName(x.w,x.name,false)});shown=[];(aw().hub||document.body).focus()}
 $('#wClose').onclick=closeWin;
 $('#wAgain').onclick=()=>{const ws=[...new Set(shown.map(x=>x.w))].filter(w=>wheels.includes(w));closeWin();spin(ws.length?ws:wheels)};
@@ -418,14 +431,15 @@ function tab(r){$('#tabE').setAttribute('aria-selected',!r);$('#tabR').setAttrib
 $('#tabE').onclick=()=>tab(false);$('#tabR').onclick=()=>{tab(true);renderResults()};
 
 /* ---------- settings ---------- */
-function applyCfg(){document.body.classList.toggle('nospin',!cfg.focusSpin);$('#title').textContent=cfg.title||'Spin the Wheel';$('#sDurOut').textContent=cfg.dur+' seconds';store.set('cfg',cfg)}
-function openCfg(){$('#sTitle').value=cfg.title;$('#sDur').value=cfg.dur;$('#sSound').checked=cfg.sound;$('#sConf').checked=cfg.confetti;$('#sAuto').checked=cfg.auto;$('#sFSpin').checked=cfg.focusSpin;
+function applyCfg(){document.body.classList.toggle('nospin',!cfg.focusSpin);$('#acOpts').hidden=!cfg.autoClose;$('#sACOut').textContent=cfg.acSec+(cfg.acSec===1?' second':' seconds');$('#title').textContent=cfg.title||'Spin the Wheel';$('#sDurOut').textContent=cfg.dur+(cfg.dur===1?' second':' seconds');store.set('cfg',cfg)}
+function openCfg(){$('#sTitle').value=cfg.title;$('#sDur').value=cfg.dur;$('#sSound').checked=cfg.sound;$('#sConf').checked=cfg.confetti;$('#sAuto').checked=cfg.auto;$('#sFSpin').checked=cfg.focusSpin;$('#sAC').checked=cfg.autoClose;$('#sACs').value=cfg.acSec;$('#sAS').checked=cfg.autoSpin;
   $('#palBox').innerHTML=wheels.map((w,i)=>`<div class="fld">${wheels.length>1?`Colours for ${esc(w.name)}`:'Colours'}<div class="pals">${Object.entries(PAL).map(([k,[n,c]])=>`<label><input type="radio" name="pal${i}" value="${k}"${k===w.pal?' checked':''}>${n}<span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span></label>`).join('')}</div></div>`).join('');
   $('#cfgOv').hidden=false;$('#sTitle').focus()}
 $('#cfgOv').addEventListener('input',e=>{const t=e.target;
   if(t.id==='sTitle')cfg.title=t.value;else if(t.id==='sDur')cfg.dur=+t.value;
   else if(t.name&&t.name.startsWith('pal')){const w=wheels[+t.name.slice(3)];if(w){w.pal=t.value;update(w);chrome(false)}}
-  else if(t.id==='sSound')cfg.sound=t.checked;else if(t.id==='sConf')cfg.confetti=t.checked;else if(t.id==='sAuto')cfg.auto=t.checked;else if(t.id==='sFSpin')cfg.focusSpin=t.checked;applyCfg()});
+  else if(t.id==='sSound')cfg.sound=t.checked;else if(t.id==='sConf')cfg.confetti=t.checked;else if(t.id==='sAuto')cfg.auto=t.checked;else if(t.id==='sFSpin')cfg.focusSpin=t.checked;
+  else if(t.id==='sAC')cfg.autoClose=t.checked;else if(t.id==='sACs')cfg.acSec=+t.value;else if(t.id==='sAS')cfg.autoSpin=t.checked;applyCfg()});
 const closeCfg=()=>{$('#cfgOv').hidden=true;$('#cfgBtn').focus()};
 $('#cfgBtn').onclick=openCfg;$('#cfgClose').onclick=closeCfg;$('#cfgOv').addEventListener('click',e=>{if(e.target.id==='cfgOv')closeCfg()});
 function setPanel(hide){$('#stage').classList.toggle('full',hide);$('#panelBtn').textContent=hide?'Show panel':'Hide panel';$('#panelBtn').setAttribute('aria-expanded',!hide);store.set('hidePanel',hide)}
