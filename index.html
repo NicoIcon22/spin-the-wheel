@@ -34,12 +34,12 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 </style>
 <header class="top">
   <h1 id="title">Spin the Wheel</h1>
+  <button class="go" id="focusBtn" type="button">Clean view</button>
   <button class="ghost" id="addW" type="button">+ Add wheel</button>
   <button class="ghost" id="savBtn" type="button">Save / Load</button>
   <button class="ghost" id="panelBtn" type="button" aria-controls="side" aria-expanded="true">Hide panel</button>
   <button class="ghost" id="fsBtn" type="button">Full screen</button>
   <button class="ghost" id="cfgBtn" type="button">Customize</button>
-  <button class="ghost" id="focusBtn" type="button">Wheels only</button>
 </header>
 
 <style>
@@ -69,6 +69,8 @@ body.focus .top,body.focus .side,body.focus .wbar,body.focus .hint{display:none}
 body.focus .stage{grid-template-columns:minmax(0,1fr);min-height:100vh;align-content:center}
 .exitf{position:fixed;top:12px;right:12px;z-index:30;opacity:.45;min-height:40px;padding:0 14px;font-size:14px}.exitf:hover,.exitf:focus-visible{opacity:1}
 body:not(.focus) .exitf{display:none}
+.exitf{transition:opacity .4s}body.focus.idle .exitf{opacity:0;pointer-events:none}body.focus.idle,body.focus.idle *{cursor:none!important}
+body.focus.nospin .allrow{display:none}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.side{width:100%;max-width:640px;margin:0 auto}}
 </style>
 <main class="stage" id="stage">
@@ -194,6 +196,7 @@ textarea:read-only{opacity:.7}
         <label class="tog"><input type="checkbox" id="sSound">Ticking and fanfare sounds</label>
         <label class="tog"><input type="checkbox" id="sConf">Confetti on win</label>
         <label class="tog"><input type="checkbox" id="sAuto">Remove winners automatically</label>
+        <label class="tog"><input type="checkbox" id="sFSpin">Show the Spin button in Clean view</label>
       </div>
     </div>
     <div class="acts"><button class="pri" id="cfgClose" type="button">Done</button></div>
@@ -244,7 +247,7 @@ const DPAL=['carnival','ocean','sunset','pastel'];
 const DEFAULTS=[{name:'Pitches',entries:'A\nA#/Bb\nB\nC\nC#/Db\nD\nEb/D#\nE\nF\nF#/Gb\nG\nG#/Ab',size:420,pal:'carnival'},{name:'Chords',entries:'Major\nMinor\nDominant',size:420,pal:'ocean'}];
 const SAMPLES=['Ali\nBeatriz\nCharles\nDiya\nEric\nFatima\nGabriel\nHanna','Pizza\nTacos\nSushi\nBurgers\nCurry\nSalad','Monday\nTuesday\nWednesday\nThursday\nFriday','Red\nBlue\nGreen\nYellow'];
 const store={get(k,d){try{const v=localStorage.getItem('wheel:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wheel:'+k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false},store.get('cfg',{}));
+const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false,focusSpin:true},store.get('cfg',{}));
 const clampSize=v=>Math.max(160,Math.min(900,Math.round(v)||560));
 const mkWheel=(o,i)=>({name:String(o.name||`Wheel ${i+1}`),entries:String(o.entries??''),size:clampSize(+o.size),pal:PAL[o.pal]?o.pal:DPAL[i%4],rot:0,segs:[],spinning:false,undo:[]});
 let saved=store.get('wheels',null);
@@ -413,14 +416,14 @@ function tab(r){$('#tabE').setAttribute('aria-selected',!r);$('#tabR').setAttrib
 $('#tabE').onclick=()=>tab(false);$('#tabR').onclick=()=>{tab(true);renderResults()};
 
 /* ---------- settings ---------- */
-function applyCfg(){$('#title').textContent=cfg.title||'Spin the Wheel';$('#sDurOut').textContent=cfg.dur+' seconds';store.set('cfg',cfg)}
-function openCfg(){$('#sTitle').value=cfg.title;$('#sDur').value=cfg.dur;$('#sSound').checked=cfg.sound;$('#sConf').checked=cfg.confetti;$('#sAuto').checked=cfg.auto;
+function applyCfg(){document.body.classList.toggle('nospin',!cfg.focusSpin);$('#title').textContent=cfg.title||'Spin the Wheel';$('#sDurOut').textContent=cfg.dur+' seconds';store.set('cfg',cfg)}
+function openCfg(){$('#sTitle').value=cfg.title;$('#sDur').value=cfg.dur;$('#sSound').checked=cfg.sound;$('#sConf').checked=cfg.confetti;$('#sAuto').checked=cfg.auto;$('#sFSpin').checked=cfg.focusSpin;
   $('#palBox').innerHTML=wheels.map((w,i)=>`<div class="fld">${wheels.length>1?`Colours for ${esc(w.name)}`:'Colours'}<div class="pals">${Object.entries(PAL).map(([k,[n,c]])=>`<label><input type="radio" name="pal${i}" value="${k}"${k===w.pal?' checked':''}>${n}<span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span></label>`).join('')}</div></div>`).join('');
   $('#cfgOv').hidden=false;$('#sTitle').focus()}
 $('#cfgOv').addEventListener('input',e=>{const t=e.target;
   if(t.id==='sTitle')cfg.title=t.value;else if(t.id==='sDur')cfg.dur=+t.value;
   else if(t.name&&t.name.startsWith('pal')){const w=wheels[+t.name.slice(3)];if(w){w.pal=t.value;update(w);chrome(false)}}
-  else if(t.id==='sSound')cfg.sound=t.checked;else if(t.id==='sConf')cfg.confetti=t.checked;else if(t.id==='sAuto')cfg.auto=t.checked;applyCfg()});
+  else if(t.id==='sSound')cfg.sound=t.checked;else if(t.id==='sConf')cfg.confetti=t.checked;else if(t.id==='sAuto')cfg.auto=t.checked;else if(t.id==='sFSpin')cfg.focusSpin=t.checked;applyCfg()});
 const closeCfg=()=>{$('#cfgOv').hidden=true;$('#cfgBtn').focus()};
 $('#cfgBtn').onclick=openCfg;$('#cfgClose').onclick=closeCfg;$('#cfgOv').addEventListener('click',e=>{if(e.target.id==='cfgOv')closeCfg()});
 function setPanel(hide){$('#stage').classList.toggle('full',hide);$('#panelBtn').textContent=hide?'Show panel':'Hide panel';$('#panelBtn').setAttribute('aria-expanded',!hide);store.set('hidePanel',hide)}
@@ -489,8 +492,10 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg();else if(!$('#savOv').hidden)closeSav();else if(document.body.classList.contains('focus'))setFocus(false)}
 });
 
-function setFocus(on){document.body.classList.toggle('focus',on);store.set('focus',on);chrome(false)}
-$('#focusBtn').onclick=()=>{setFocus(true);toast('Press Esc or \u201cShow controls\u201d in the corner to bring the controls back.')};
+let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);if(document.body.classList.contains('focus'))idleT=setTimeout(()=>document.body.classList.add('idle'),2000)}
+['mousemove','pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));
+function setFocus(on){document.body.classList.toggle('focus',on);store.set('focus',on);chrome(false);wake()}
+$('#focusBtn').onclick=()=>{setFocus(true);toast('Clean view. Press Esc, or move the mouse and click \u201cShow controls\u201d in the corner.')};
 $('#exitF').onclick=()=>setFocus(false);
 applyCfg();build();renderResults();setFocus(!!store.get('focus',false));
 document.fonts&&document.fonts.ready.then(()=>wheels.forEach(draw));
