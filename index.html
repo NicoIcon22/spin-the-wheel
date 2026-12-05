@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spin the Wheel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful game-show, loud but tidy.
+   IDEA: prize wheels on a TV stage, with the host's clipboard beside them.
+   PICTURE: the wheels themselves, large, gold pegs and a flapping pointer.
+   COLOUR and TYPE: cobalt stage, white cards, sunflower accent; Fredoka titles, Nunito body.
+   LAYOUT: wheels left (each sized by its own slider), entries/results card right; stacks under 900px. */
+:root{color-scheme:light dark;--stage:light-dark(#2440e8,#0f1640);--panel:light-dark(#fff,#1a2152);--ink:light-dark(#14183a,#eef0ff);--muted:light-dark(#5b6190,#a8aee0);--line:light-dark(#e3e5f3,#2f3878);--field:light-dark(#f6f7fd,#121946);--accent:#ffd23f;--hot:#e63946}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--stage);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.fd{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--field);color:var(--ink);border:1px solid var(--line)}.btn:hover{border-color:var(--muted)}
+.btn:disabled,.ghost:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1400px;margin:0 auto;padding:20px max(4vw,16px) 0;color:#fff}
+.top h1{font-size:clamp(28px,4vw,42px);flex:1 1 240px;overflow-wrap:anywhere}
+.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}.ghost:hover:not(:disabled){background:rgba(255,255,255,.24)}
+.go{background:var(--accent);color:#14183a}
+</style>
+<header class="top">
+  <h1 id="title">Spin the Wheel</h1>
+  <button class="go" id="spinAll" type="button" hidden>Spin all</button>
+  <button class="ghost" id="addW" type="button">+ Add wheel</button>
+  <button class="ghost" id="panelBtn" type="button" aria-controls="side" aria-expanded="true">Hide panel</button>
+  <button class="ghost" id="fsBtn" type="button">Full screen</button>
+  <button class="ghost" id="cfgBtn" type="button">Customize</button>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,370px);gap:clamp(20px,3vw,40px);align-items:start;max-width:1400px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px) 40px}
+.wheels{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:center}
+.wcol{width:min(100%,var(--sz,560px));display:flex;flex-direction:column;gap:10px}
+.wbox{position:relative;width:100%;aspect-ratio:1}
+.wbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;filter:drop-shadow(0 18px 30px rgba(5,10,50,.45))}
+.hub{position:absolute;left:50%;top:50%;width:19%;aspect-ratio:1;min-height:0;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:#14183a;border:5px solid var(--accent);font-family:Fredoka,sans-serif;font-size:clamp(12px,calc(var(--sz,560px)*.04),24px);font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.3);padding:0;transition:transform .15s}
+.hub:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.06)}.hub:disabled{cursor:default;color:#8a8fb5}
+.ptr{position:absolute;right:-3%;top:50%;width:11%;margin-top:-4.4%;transform-origin:88% 50%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.ptr.kick{animation:kick .12s ease-out}
+@keyframes kick{from{transform:rotate(-16deg)}to{transform:rotate(0)}}
+.wbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;font-size:14px;font-weight:700}
+.chip{min-height:36px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wcol.on .chip{background:var(--accent);color:#14183a;border-color:var(--accent)}
+.szl{display:flex;align-items:center;gap:8px;flex:1 1 180px}.szl input{flex:1;accent-color:var(--accent);min-height:32px}
+.szv{font-weight:600;opacity:.85;white-space:nowrap;min-width:52px}
+.hint{color:rgba(255,255,255,.85);font-size:14px;text-align:center;margin:18px 0 0}
+kbd{font:600 13px Nunito,sans-serif;background:rgba(255,255,255,.18);border-radius:6px;padding:1px 6px}
+.stage.full{grid-template-columns:minmax(0,1fr)}.stage.full .side{display:none}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.side{width:100%;max-width:640px;margin:0 auto}}
+</style>
+<main class="stage" id="stage">
+  <div>
+    <div class="wheels" id="wheels"></div>
+    <p class="hint" id="hint">Click the wheel or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin</p>
+  </div>
+  <template id="wtpl">
+    <div class="wcol">
+      <div class="wbox">
+        <canvas role="img"></canvas>
+        <svg class="ptr" viewBox="0 0 60 48" aria-hidden="true"><path d="M4 24 L52 4 Q58 2 58 10 L58 38 Q58 46 52 44 Z" fill="#ffd23f" stroke="#14183a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="48" cy="24" r="5" fill="#14183a"/></svg>
+        <button class="hub" type="button">Spin</button>
+      </div>
+      <div class="wbar">
+        <button class="chip" type="button" title="Edit this wheel's entries"></button>
+        <label class="szl">Size <input type="range" min="160" max="900" step="10"><span class="szv"></span></label>
+      </div>
+    </div>
+  </template>
+
+<style>
+.side{background:var(--panel);border-radius:20px;padding:16px;box-shadow:0 20px 40px rgba(5,10,50,.3)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--field);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{background:none;color:var(--muted);padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg .dot{display:inline-block;vertical-align:middle;margin-right:6px}
+.n{display:inline-block;min-width:24px;padding:0 7px;margin-left:6px;border-radius:20px;background:var(--accent);color:#14183a;font-size:13px;line-height:22px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.row .btn{flex:1 1 auto;padding:0 10px}
+.nameF{display:grid;gap:4px;font-weight:700;font-size:14px;margin-bottom:12px}
+.nameF input,.fld input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:16px Nunito,sans-serif;padding:0 12px}
+textarea{width:100%;height:min(46vh,380px);resize:vertical;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);font:16px/1.6 Nunito,sans-serif;padding:12px 14px}
+textarea:read-only{opacity:.7}
+.note{font-size:13px;color:var(--muted);margin:8px 2px 0}
+.res{list-style:none;margin:0;padding:0;max-height:min(46vh,380px);overflow:auto}
+.res li{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.res .i{flex:none;width:28px;color:var(--muted);font-size:13px;text-align:right}
+.res .nm{flex:1;font-weight:700;overflow-wrap:anywhere}.res .nm small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.res time{flex:none;color:var(--muted);font-size:13px;white-space:nowrap}
+.dot{flex:none;width:12px;height:12px;border-radius:50%}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.tally{font-size:14px;color:var(--muted);margin:0 0 8px}
+</style>
+  <aside class="side" id="side">
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" id="tabE" aria-selected="true">Entries<span class="n" id="nE">0</span></button>
+      <button type="button" role="tab" id="tabR" aria-selected="false">Results<span class="n" id="nR">0</span></button>
+    </div>
+    <section id="viewE">
+      <div class="seg" id="wsw" role="tablist" aria-label="Wheel to edit" hidden></div>
+      <label class="nameF" id="nameF" hidden>Wheel name<input type="text" id="wNameIn" maxlength="40"></label>
+      <div class="row">
+        <button class="btn" id="shuf" type="button">Shuffle</button>
+        <button class="btn" id="sort" type="button">Sort</button>
+        <button class="btn" id="undoB" type="button" disabled>Undo</button>
+        <button class="btn" id="clr" type="button">Clear</button>
+      </div>
+      <label for="entries" class="note" style="display:block;margin:0 2px 6px">One entry per line. Add <b>*3</b> after a name to triple its slice and its chances.</label>
+      <textarea id="entries" spellcheck="false"></textarea>
+      <p class="note" id="sampleNote">Sample entries to start with; replace them with your own.</p>
+    </section>
+    <section id="viewR" hidden>
+      <div class="row">
+        <button class="btn" id="copyR" type="button">Copy results</button>
+        <button class="btn" id="clrR" type="button">Clear results</button>
+      </div>
+      <p class="tally" id="tally"></p>
+      <ol class="res" id="resList"></ol>
+    </section>
+  </aside>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(8,12,40,.62);display:grid;place-items:center;padding:16px;z-index:40;overflow:auto}
+.ov[hidden]{display:none}
+.card{background:var(--panel);color:var(--ink);border-radius:22px;width:min(100%,480px);overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45);animation:pop .28s cubic-bezier(.2,1.4,.5,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.band{padding:18px 24px;color:#fff;font-family:Fredoka,sans-serif;font-size:20px;font-weight:600}
+.wrow{padding:22px 24px 4px;text-align:center;border-bottom:1px solid var(--line)}.wrow:last-child{border:0}
+.wl{display:inline-block;padding:2px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.wname{font-size:clamp(30px,7vw,50px);padding:10px 0 18px;overflow-wrap:anywhere}
+.racts{color:var(--muted);font-weight:700;font-size:14px;padding-bottom:16px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:14px 24px 22px}
+.pri{background:var(--hot);color:#fff}.pri:hover{filter:brightness(1.08)}
+.body{padding:8px 24px 0;display:grid;gap:18px}
+.fld{display:grid;gap:6px;font-weight:700}
+.fld input[type=range]{width:100%;accent-color:var(--hot)}
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.pals label{display:flex;flex-direction:column;gap:6px;padding:10px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600;font-size:14px}
+.pals input{position:absolute;opacity:0}.pals label:has(input:checked){border-color:var(--hot)}.pals label:has(input:focus-visible){outline:3px solid var(--accent)}
+.sw{display:flex;height:14px;border-radius:7px;overflow:hidden}.sw i{flex:1}
+.tog{display:flex;align-items:center;gap:10px;font-weight:600;min-height:32px}.tog input{width:20px;height:20px;accent-color:var(--hot)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14183a;color:#fff;padding:10px 18px;border-radius:12px;z-index:70;font-weight:700;max-width:90vw}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+</style>
+<div class="ov" id="winOv" hidden role="dialog" aria-modal="true" aria-labelledby="wBand">
+  <div class="card">
+    <div class="band" id="wBand">We have a winner!</div>
+    <div id="wRows"></div>
+    <div class="acts"><button class="btn" id="wClose" type="button">Close</button><button class="pri" id="wAgain" type="button">Spin again</button></div>
+  </div>
+</div>
+
+<div class="ov" id="cfgOv" hidden role="dialog" aria-modal="true" aria-labelledby="cfgH">
+  <div class="card">
+    <div class="band" style="background:var(--hot)" id="cfgH">Customize</div>
+    <div class="body">
+      <label class="fld">Page title<input type="text" id="sTitle" maxlength="60"></label>
+      <label class="fld">Spin time: <span id="sDurOut"></span><input type="range" id="sDur" min="1" max="20" step="1"></label>
+      <div id="palBox" style="display:grid;gap:18px"></div>
+      <div>
+        <label class="tog"><input type="checkbox" id="sSound">Ticking and fanfare sounds</label>
+        <label class="tog"><input type="checkbox" id="sConf">Confetti on win</label>
+        <label class="tog"><input type="checkbox" id="sAuto">Remove winners automatically</label>
+      </div>
+    </div>
+    <div class="acts"><button class="pri" id="cfgClose" type="button">Done</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<canvas id="confetti"></canvas>
+
+<script>
+{
+const $=s=>document.querySelector(s), TAU=Math.PI*2, MAXW=2;
+const PAL={
+  carnival:['Carnival',['#e63946','#ffb703','#2a9d8f','#3a86ff','#fb5607','#8338ec','#06d6a0','#ff006e']],
+  classic:['Classic',['#3369e8','#d50f25','#eeb211','#009925']],
+  pastel:['Pastel',['#ffadad','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#bdb2ff','#ffc6ff']],
+  ocean:['Ocean',['#03045e','#0077b6','#00b4d8','#90e0ef','#023e8a','#48cae4']],
+  sunset:['Sunset',['#f94144','#f3722c','#f8961e','#f9c74f','#e85d75','#f9844a']],
+  mono:['Ink',['#14183a','#3b4170','#6a70a3','#9aa0cc']]
+};
+const DPAL=['carnival','ocean','sunset','pastel'];
+const SAMPLES=['Ali\nBeatriz\nCharles\nDiya\nEric\nFatima\nGabriel\nHanna','Pizza\nTacos\nSushi\nBurgers\nCurry\nSalad','Monday\nTuesday\nWednesday\nThursday\nFriday','Red\nBlue\nGreen\nYellow'];
+const store={get(k,d){try{const v=localStorage.getItem('wheel:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wheel:'+k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false},store.get('cfg',{}));
+const clampSize=v=>Math.max(160,Math.min(900,Math.round(v/10)*10||560));
+const mkWheel=(o,i)=>({name:String(o.name||`Wheel ${i+1}`),entries:String(o.entries??''),size:clampSize(+o.size),pal:PAL[o.pal]?o.pal:DPAL[i%4],rot:0,segs:[],spinning:false,undo:[]});
+let saved=store.get('wheels',null);
+if(!Array.isArray(saved)||!saved.length)saved=[{name:'Wheel 1',entries:store.get('entries',SAMPLES[0]),size:560,pal:cfg.pal}];
+let wheels=saved.slice(0,MAXW).map(mkWheel), active=Math.max(0,Math.min(+store.get('active',0)||0,wheels.length-1));
+let results=store.get('results',[]); if(!Array.isArray(results))results=[];
+const ta=$('#entries'), area=$('#wheels'), tpl=$('#wtpl');
+const aw=()=>wheels[active];
+const saveW=()=>{store.set('wheels',wheels.map(w=>({name:w.name,entries:w.entries,size:w.size,pal:w.pal})));store.set('active',active)};
+const anySpin=()=>wheels.some(w=>w.spinning);
+
+/* ---------- entries ---------- */
+function parseLine(raw){const l=raw.trim();if(!l)return null;const m=l.match(/^(.*?)\s*\*\s*(\d+(?:\.\d+)?)$/);
+  if(m&&m[1])return{name:m[1],w:Math.min(100,+m[2])};return{name:l,w:1}}
+function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function update(w,save=true){
+  const list=w.entries.split('\n').map(parseLine).filter(e=>e&&e.w>0), cols=PAL[w.pal][1];
+  const total=list.reduce((a,e)=>a+e.w,0);let a=0;
+  w.segs=list.map((e,i)=>{let col=cols[i%cols.length];if(i===list.length-1&&i>0&&col===cols[0])col=cols[(i+1)%cols.length];
+    const s={name:e.name,col,a0:a,a1:a+e.w/total*TAU,txt:lum(col)>.45?'#14183a':'#ffffff'};a=s.a1;return s});
+  if(w.hub)w.hub.disabled=!w.segs.length||w.spinning;
+  if(w===aw()){$('#nE').textContent=w.segs.length;$('#sampleNote').hidden=!SAMPLES.includes(w.entries)}
+  if(save)saveW();
+  draw(w);
+}
+function pushUndo(w){w.undo.push(w.entries);if(w.undo.length>30)w.undo.shift();if(w===aw())$('#undoB').disabled=false}
+function setEntries(w,v){pushUndo(w);w.entries=v;if(w===aw())ta.value=v;update(w)}
+ta.addEventListener('input',()=>{aw().entries=ta.value;update(aw())});
+$('#shuf').onclick=()=>{const l=aw().entries.split('\n').filter(x=>x.trim());for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}setEntries(aw(),l.join('\n'))};
+$('#sort').onclick=()=>setEntries(aw(),aw().entries.split('\n').filter(x=>x.trim()).sort((a,b)=>a.trim().localeCompare(b.trim(),undefined,{numeric:true,sensitivity:'base'})).join('\n'));
+$('#clr').onclick=()=>{if(aw().spinning)return;if(aw().entries.trim()){setEntries(aw(),'');toast('Cleared. Undo brings them back.')}ta.focus()};
+$('#undoB').onclick=()=>{const w=aw();if(!w.undo.length||w.spinning)return;w.entries=ta.value=w.undo.pop();$('#undoB').disabled=!w.undo.length;update(w)};
+function removeName(w,name,all){const l=w.entries.split('\n');let done=false;
+  const keep=l.filter(x=>{const e=parseLine(x);if(e&&e.name===name&&(all||!done)){done=true;return false}return true});
+  if(done)setEntries(w,keep.join('\n'))}
+$('#wNameIn').addEventListener('input',e=>{aw().name=e.target.value||`Wheel ${active+1}`;saveW();chrome(false)});
+
+/* ---------- wheels on the page ---------- */
+const ro=new ResizeObserver(es=>es.forEach(en=>{const w=wheels.find(x=>x.cv===en.target);if(w)sizeCv(w)}));
+function sizeCv(w){const r=w.cv.getBoundingClientRect(),d=devicePixelRatio||1;w.cv.width=Math.round(r.width*d);w.cv.height=Math.round(r.height*d);draw(w)}
+function build(){
+  ro.disconnect();area.innerHTML='';
+  wheels.forEach((w,i)=>{
+    const el=tpl.content.firstElementChild.cloneNode(true);w.el=el;
+    w.cv=el.querySelector('canvas');w.ctx=w.cv.getContext('2d');w.ptr=el.querySelector('.ptr');w.hub=el.querySelector('.hub');
+    const rng=el.querySelector('input'),out=el.querySelector('.szv');
+    el.style.setProperty('--sz',w.size+'px');rng.value=w.size;out.textContent=w.size+' px';
+    rng.setAttribute('aria-label',`Size of ${w.name}`);
+    rng.oninput=()=>{w.size=+rng.value;el.style.setProperty('--sz',w.size+'px');out.textContent=w.size+' px';saveW()};
+    const go=()=>{select(w);spin([w])};w.cv.onclick=go;w.hub.onclick=go;
+    el.querySelector('.chip').onclick=()=>{select(w);setPanel(false)};
+    area.appendChild(el);ro.observe(w.cv);update(w,false);
+  });
+  chrome(true);
+}
+function chrome(fillInputs){
+  const many=wheels.length>1, w=aw();
+  wheels.forEach((x,i)=>{if(!x.el)return;x.el.classList.toggle('on',many&&i===active);const c=x.el.querySelector('.chip');c.hidden=!many;c.textContent=x.name;x.cv.setAttribute('aria-label',`${x.name}, ${x.segs.length} entries`)});
+  $('#wsw').hidden=!many;$('#nameF').hidden=!many;
+  $('#wsw').innerHTML=wheels.map((x,i)=>`<button type="button" role="tab" data-i="${i}" aria-selected="${i===active}"><span class="dot" style="background:${PAL[x.pal][1][0]}"></span>${esc(x.name)}</button>`).join('');
+  if(fillInputs){ta.value=w.entries;$('#wNameIn').value=w.name}
+  ta.readOnly=w.spinning;$('#undoB').disabled=!w.undo.length;
+  $('#nE').textContent=w.segs.length;$('#sampleNote').hidden=!SAMPLES.includes(w.entries);
+  $('#spinAll').hidden=!many;
+  $('#addW').disabled=wheels.length>=MAXW||anySpin();$('#addW').hidden=wheels.length>=MAXW;
+  $('#hint').innerHTML=many?'Click a wheel to spin it, or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin them all':'Click the wheel or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin';
+}
+$('#wsw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(wheels[+b.dataset.i])});
+function select(w){const i=wheels.indexOf(w);if(i<0||i===active)return;active=i;saveW();chrome(true);tab(false)}
+$('#addW').onclick=()=>{
+  if(wheels.length>=MAXW||anySpin())return;const i=wheels.length,cols=Math.min(i+1,2);
+  const per=clampSize(Math.min(560,(area.clientWidth-28*(cols-1))/cols-5));
+  wheels.forEach(w=>{if(w.size>per)w.size=per});
+  wheels.push(mkWheel({entries:SAMPLES[i%SAMPLES.length],size:per},i));active=i;saveW();build();
+  toast(`${wheels[i].name} added. Edit its entries on the right.`)};
+
+/* ---------- wheel drawing ---------- */
+function fit(ctx,t,max){if(ctx.measureText(t).width<=max)return t;let s=t;while(s.length>1&&ctx.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'}
+function draw(w){
+  if(!w.cv)return;const ctx=w.ctx,W=w.cv.width,H=w.cv.height;if(!W)return;const d=devicePixelRatio||1,R=Math.min(W,H)/2-2*d,r=R*.955,segs=w.segs;
+  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);
+  ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.fillStyle='#fff';ctx.fill();
+  if(!segs.length){ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#d9dcef';ctx.fill();
+    ctx.fillStyle='#5b6190';ctx.font=`700 ${Math.round(R*.07)}px Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('Add entries to spin',0,-R*.28);ctx.restore();return}
+  ctx.rotate(w.rot);
+  for(const s of segs){ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,s.a0,s.a1);ctx.closePath();ctx.fillStyle=s.col;ctx.fill();
+    if(segs.length>1){ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=Math.max(1,r*.004);ctx.stroke()}}
+  const inner=r*.22;
+  for(const s of segs){const span=s.a1-s.a0,fs=Math.min(r*.085,r*Math.sin(Math.min(span/2,1.2))*.85);if(fs<7*d)continue;
+    ctx.save();ctx.rotate((s.a0+s.a1)/2);ctx.font=`700 ${fs}px Nunito,sans-serif`;ctx.fillStyle=s.txt;ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(fit(ctx,s.name,r*.9-inner-r*.06),r*.9,0);ctx.restore()}
+  if(segs.length>1&&segs.length<=72)for(const s of segs){ctx.beginPath();ctx.arc(Math.cos(s.a0)*(R-(R-r)/2),Math.sin(s.a0)*(R-(R-r)/2),Math.max(2*d,R*.014),0,TAU);ctx.fillStyle='#ffd23f';ctx.fill();ctx.strokeStyle='#14183a';ctx.lineWidth=d;ctx.stroke()}
+  ctx.restore();
+}
+function current(w){const a=((-w.rot)%TAU+TAU)%TAU;const i=w.segs.findIndex(s=>a>=s.a0&&a<s.a1);return i<0?w.segs.length-1:i}
+
+/* ---------- sound ---------- */
+let ac=null,lastTick=0;
+function audio(){if(!cfg.sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac}
+function beep(f,dur,type,vol,when=0){const a=audio();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+function tick(w){w.ptr.classList.remove('kick');void w.ptr.getBoundingClientRect();w.ptr.classList.add('kick');
+  const n=performance.now();if(n-lastTick>28){lastTick=n;beep(1500,.035,'square',.045)}}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>beep(f,.32,'triangle',.16,i*.1));[523,659,784].forEach(f=>beep(f,.9,'triangle',.08,.42))}
+
+/* ---------- spin ---------- */
+function spin(list){
+  if(!$('#cfgOv').hidden||!$('#winOv').hidden)return;
+  const go=list.filter(w=>w.segs.length&&!w.spinning);if(!go.length){if(!aw().segs.length)ta.focus();return}
+  audio();const wins=[];let pending=go.length;
+  go.forEach(w=>{
+    w.spinning=true;w.hub.disabled=true;
+    const D=cfg.dur*1000*(go.length>1?.9+Math.random()*.2:1),start=w.rot,extra=TAU*Math.max(2,Math.round(cfg.dur*.9))+Math.random()*TAU,t0=performance.now();let last=current(w);
+    const step=now=>{const t=Math.min(1,(now-t0)/D),e=1-(1-t)**4;w.rot=start+extra*e;draw(w);const c=current(w);if(c!==last){last=c;tick(w)}
+      if(t<1)return requestAnimationFrame(step);
+      w.rot%=TAU;w.spinning=false;w.hub.disabled=false;wins.push({w,s:w.segs[c]});
+      if(--pending===0){chrome(false);showWin(wins)}};
+    requestAnimationFrame(step);
+  });
+  chrome(false);
+}
+$('#spinAll').onclick=()=>spin(wheels);
+
+/* ---------- winners ---------- */
+let shown=[];
+function showWin(wins){
+  wins.sort((a,b)=>wheels.indexOf(a.w)-wheels.indexOf(b.w));
+  for(const {w,s} of wins){results.unshift({name:s.name,col:s.col,t:Date.now(),wheel:w.name});shown.push({w,name:s.name,col:s.col,txt:s.txt,done:false})}
+  results=results.slice(0,500);store.set('results',results);renderResults();renderWin();
+  const wasOpen=!$('#winOv').hidden;$('#winOv').hidden=false;if(!wasOpen)$('#wAgain').focus();
+  fanfare();confetti([...new Set(wins.flatMap(x=>PAL[x.w.pal][1]))]);
+}
+function renderWin(){
+  const one=shown.length===1,b=$('#wBand');b.textContent=one?'We have a winner!':'We have winners!';
+  b.style.background=one?shown[0].col:'var(--hot)';b.style.color=one?shown[0].txt:'#fff';
+  $('#wRows').innerHTML=shown.map(x=>`<div class="wrow">${wheels.length>1?`<span class="wl" style="background:${x.col};color:${x.txt}">${esc(x.w.name)}</span>`:''}<h2 class="wname">${esc(x.name)}</h2>${
+      cfg.auto?'<div class="racts">Will be removed from the wheel when you close this</div>':''}</div>`).join('');
+}
+function closeWin(){if($('#winOv').hidden)return;$('#winOv').hidden=true;
+  if(cfg.auto)shown.forEach(x=>{if(!x.done&&wheels.includes(x.w))removeName(x.w,x.name,false)});shown=[];(aw().hub||document.body).focus()}
+$('#wClose').onclick=closeWin;
+$('#wAgain').onclick=()=>{const ws=[...new Set(shown.map(x=>x.w))].filter(w=>wheels.includes(w));closeWin();spin(ws.length?ws:wheels)};
+$('#winOv').addEventListener('click',e=>{if(e.target.id==='winOv')closeWin()});
+
+/* ---------- results ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderResults(){
+  $('#nR').textContent=results.length;
+  if(!results.length){$('#resList').innerHTML='<li class="empty" style="display:block;border:0">No spins yet. Winners show up here, newest first.</li>';$('#tally').textContent='';return}
+  const showW=wheels.length>1||new Set(results.map(r=>r.wheel)).size>1;
+  const cnt={};results.forEach(r=>cnt[r.name]=(cnt[r.name]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  $('#tally').textContent=top[1]>1?`Picked most: ${top[0]} (${top[1]} times)`:`${results.length} spin${results.length>1?'s':''} so far`;
+  $('#resList').innerHTML=results.map((r,i)=>`<li><span class="i">${results.length-i}</span><span class="dot" style="background:${esc(r.col||'#999')}"></span><span class="nm">${esc(r.name)}${showW&&r.wheel?`<small>${esc(r.wheel)}</small>`:''}</span><time>${new Date(r.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></li>`).join('');
+}
+$('#clrR').onclick=()=>{results=[];store.set('results',results);renderResults()};
+$('#copyR').onclick=async()=>{if(!results.length)return toast('Nothing to copy yet');const showW=wheels.length>1;
+  try{await navigator.clipboard.writeText(results.slice().reverse().map((r,i)=>`${i+1}. ${r.name}${showW&&r.wheel?` (${r.wheel})`:''}`).join('\n'));toast('Results copied')}catch(e){toast('Copy was blocked here')}};
+function tab(r){$('#tabE').setAttribute('aria-selected',!r);$('#tabR').setAttribute('aria-selected',r);$('#viewE').hidden=r;$('#viewR').hidden=!r}
+$('#tabE').onclick=()=>tab(false);$('#tabR').onclick=()=>{tab(true);renderResults()};
+
+/* ---------- settings ---------- */
+function applyCfg(){$('#title').textContent=cfg.title||'Spin the Wheel';$('#sDurOut').textContent=cfg.dur+' seconds';store.set('cfg',cfg)}
+function openCfg(){$('#sTitle').value=cfg.title;$('#sDur').value=cfg.dur;$('#sSound').checked=cfg.sound;$('#sConf').checked=cfg.confetti;$('#sAuto').checked=cfg.auto;
+  $('#palBox').innerHTML=wheels.map((w,i)=>`<div class="fld">${wheels.length>1?`Colours for ${esc(w.name)}`:'Colours'}<div class="pals">${Object.entries(PAL).map(([k,[n,c]])=>`<label><input type="radio" name="pal${i}" value="${k}"${k===w.pal?' checked':''}>${n}<span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span></label>`).join('')}</div></div>`).join('');
+  $('#cfgOv').hidden=false;$('#sTitle').focus()}
+$('#cfgOv').addEventListener('input',e=>{const t=e.target;
+  if(t.id==='sTitle')cfg.title=t.value;else if(t.id==='sDur')cfg.dur=+t.value;
+  else if(t.name&&t.name.startsWith('pal')){const w=wheels[+t.name.slice(3)];if(w){w.pal=t.value;update(w);chrome(false)}}
+  else if(t.id==='sSound')cfg.sound=t.checked;else if(t.id==='sConf')cfg.confetti=t.checked;else if(t.id==='sAuto')cfg.auto=t.checked;applyCfg()});
+const closeCfg=()=>{$('#cfgOv').hidden=true;$('#cfgBtn').focus()};
+$('#cfgBtn').onclick=openCfg;$('#cfgClose').onclick=closeCfg;$('#cfgOv').addEventListener('click',e=>{if(e.target.id==='cfgOv')closeCfg()});
+function setPanel(hide){$('#stage').classList.toggle('full',hide);$('#panelBtn').textContent=hide?'Show panel':'Hide panel';$('#panelBtn').setAttribute('aria-expanded',!hide);store.set('hidePanel',hide)}
+$('#panelBtn').onclick=()=>setPanel(!$('#stage').classList.contains('full'));
+setPanel(!!store.get('hidePanel',false));
+$('#fsBtn').onclick=()=>{const el=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();
+  else if(el.requestFullscreen)el.requestFullscreen().catch(()=>toast('Full screen isn’t available here'));else toast('Full screen isn’t available here')};
+
+/* ---------- confetti + toast ---------- */
+const cc=$('#confetti'),cx=cc.getContext('2d');let parts=[],cfOn=false;
+function confetti(cols){if(!cfg.confetti||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=devicePixelRatio||1;
+  cc.width=innerWidth*d;cc.height=innerHeight*d;
+  for(let i=0;i<180;i++)parts.push({x:cc.width*(.5+(Math.random()-.5)*.25),y:cc.height*.38,vx:(Math.random()-.5)*20*d,vy:(-Math.random()*17-5)*d,s:(6+Math.random()*7)*d,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[i%cols.length],life:0});
+  if(!cfOn){cfOn=true;requestAnimationFrame(cf)}}
+function cf(){const d=devicePixelRatio||1;cx.clearRect(0,0,cc.width,cc.height);parts=parts.filter(p=>p.y<cc.height+50&&p.life<420);
+  for(const p of parts){p.life++;p.vy+=.38*d;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()}
+  if(parts.length)requestAnimationFrame(cf);else{cfOn=false;cx.clearRect(0,0,cc.width,cc.height)}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)}
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();spin(wheels)}
+  else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg()}
+});
+
+applyCfg();build();renderResults();
+document.fonts&&document.fonts.ready.then(()=>wheels.forEach(draw));
+}
+</script>
+</body>
+</html>
