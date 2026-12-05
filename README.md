@@ -35,10 +35,12 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 **Customize**
 - Page title, spin time (1 to 20 seconds), colour palette per wheel (Carnival, Classic, Pastel, Ocean, Sunset, Ink).
-- Sound on/off, confetti on/off, remove winners automatically when the popup closes.
+- Sound on/off, confetti on/off, remove winners automatically when the popup closes, show the Spin button in Clean view.
 
-**Wheels only**
-- **Wheels only** in the header hides the title, buttons, panel and size controls, leaving just the wheels and the **Spin** button. Press Esc or **Show controls** (top-right corner) to bring everything back. The page remembers which mode you were in.
+**Clean view**
+- **Clean view** (the yellow button at the start of the header) hides the title, buttons, panel, size controls and wheel names, leaving just the wheels and the **Spin** button. After 2 seconds without moving the mouse, the corner **Show controls** button and the mouse pointer fade out too.
+- To hide the Spin button as well, turn off **Show the Spin button in Clean view** in Customize. You can still spin by clicking a wheel or pressing Ctrl/Cmd + Enter.
+- Press Esc, or move the mouse and click **Show controls** in the top-right corner, to bring everything back. The page remembers which mode you were in.
 
 **Other**
 - Full screen button, light and dark themes, works on phones (layout stacks under 900 px), respects reduced-motion settings.
@@ -56,7 +58,7 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 - `spin`: animates one or more wheels (ease-out over the spin time), then `showWin`.
 - `showWin` / `renderWin` / `closeWin`: winner popup. `renderResults`: Results tab.
 - `snap` / `loadSetup` / `openSav`: Save / Load dialog (saved setups in `presets`).
-- `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel. `setFocus`: Wheels only mode.
+- `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel. `setFocus` / `wake`: Clean view and its auto-hide.
 - `DEFAULTS`: the two wheels a first-time visitor starts with.
 - Sounds are made with the Web Audio API (no audio files). Fonts: Fredoka and Nunito from Google Fonts.
 
@@ -72,3 +74,4 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 8. Added Save / Load for wheel setups, with backup code and file.
 9. Added arrow buttons to the Size control for 1 px steps; moved Spin all to just below the wheels.
 10. Added Wheels only mode; renamed Spin all to Spin; first visit starts with the Pitches and Chords wheels.
+11. Renamed Wheels only to Clean view and moved it to the front of the header; the corner button and mouse pointer now fade out; option to hide the Spin button in Clean view.
