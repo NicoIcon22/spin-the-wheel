@@ -11,7 +11,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 **Wheels**
 - First visit starts with two wheels: **Pitches** (A, A#/Bb, B, C, C#/Db, D, Eb/D#, E, F, F#/Gb, G, G#/Ab) and **Chords** (Major, Minor, Dominant). If you only have one wheel (for example after loading a one-wheel setup), **+ Add wheel** adds a second one (2 at most).
 - On phones (screens up to 600 px wide) the wheels open at 340 px; the Size control still works.
-- Each wheel has its own name, entries and colour palette. One **Size** control under the wheels (160 to 900 px) resizes all wheels together: drag the slider, or use the arrow buttons beside it to change the size 1 px at a time (hold an arrow to keep going).
+- Each wheel has its own name, entries, colour palette, spin time and remove-winners setting. One **Size** control under the wheels (160 to 900 px) resizes all wheels together: drag the slider, or use the arrow buttons beside it to change the size 1 px at a time (hold an arrow to keep going).
 - Click a wheel or its **Spin** button to spin that wheel. **Spin** (the big button just below the wheels, or Ctrl/Cmd + Enter) spins both together.
 - Spin animation: the wheel slows down gradually, with a ticking sound and a pointer that flicks at each slice.
 
@@ -31,13 +31,13 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 - Optional (in Customize): **Close the winner message automatically** after 1 to 30 seconds, with a countdown in the message, and **Then spin again automatically**, which keeps spinning the same wheel(s) in a loop. Press **Close** or Esc to stop the loop.
 
 **Save / Load**
-- Save the current wheels (names, entries, sizes, colours, plus spin time and page title) under a name, and load any saved setup later. Saving with an existing name updates it.
+- Save the current wheels (names, entries, sizes, colours, spin times, remove-winners settings and the page title) under a name, and load any saved setup later. Saving with an existing name updates it.
 - Loading a setup replaces the current wheels. If the current wheels weren't saved, they're kept first as “Before loading”.
 - Backup and move: **Copy code** / **Load from code**, **Download file** / **Open file** (.json). Use these to move setups between browsers, or between the claude.ai page and the GitHub Pages site. (Download file is hidden inside claude.ai, where downloads are blocked.)
 
 **Customize**
-- Page title, spin time (1 to 20 seconds), colour palette per wheel (Carnival, Classic, Pastel, Ocean, Sunset, Ink).
-- Sound on/off, confetti on/off, remove winners automatically when the popup closes, show the Spin button in Clean view, close the winner message automatically after N seconds, then spin again automatically.
+- Pick a wheel at the top (for example **Pitches** or **Chords**). Changes in **Settings for …** apply only to that wheel: wheel name, spin time (1 to 20 seconds), colour palette (Carnival, Classic, Pastel, Ocean, Sunset, Ink) and remove winners automatically.
+- **All wheels**: page title, sound on/off, confetti on/off, show the Spin button in Clean view, close the winner message automatically after N seconds, then spin again automatically.
 
 **Clean view**
 - **Clean view** (the yellow button at the start of the header) hides the title, buttons, panel, Size control and wheel names, leaving just the wheels (with their own Spin buttons in the centre) and a big **SPIN** button between the two wheels that spins both. With only one wheel, the Spin button sits below it. After 2 seconds without moving the mouse, the corner **Show controls** button and the mouse pointer fade out too.
@@ -60,7 +60,7 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 - `spin`: animates one or more wheels (ease-out over the spin time), then `showWin`.
 - `showWin` / `renderWin` / `closeWin`: winner popup; `startCd` / `stopCd`: its auto-close countdown. `renderResults`: Results tab.
 - `snap` / `loadSetup` / `openSav`: Save / Load dialog (saved setups in `presets`).
-- `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel. `setFocus` / `wake`: Clean view and its auto-hide. `setSizeAll` / `showSize`: the shared Size control.
+- `openCfg` / `fillWheelCfg` / `applyCfg`: Customize dialog (per-wheel part and All wheels part). `setPanel`: hide/show the side panel. `setFocus` / `wake`: Clean view and its auto-hide. `setSizeAll` / `showSize`: the shared Size control.
 - `DEFAULTS`: the two wheels a first-time visitor starts with.
 - Sounds are made with the Web Audio API (no audio files). Fonts: Fredoka and Nunito from Google Fonts.
 
@@ -83,3 +83,4 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 15. Winner message and Spin buttons respond to a single press on every device; Ctrl/Cmd + Enter acts as Spin again while the message is open; Clean view keeps the pointer visible while the message is open.
 16. Wheels open at 340 px on phones.
 17. One shared Size control for all wheels, under the wheels.
+18. Customize lets you pick which wheel to change; name, spin time, colours and remove winners are per wheel.
