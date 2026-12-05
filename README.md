@@ -9,9 +9,9 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 ## Features
 
 **Wheels**
-- One wheel to start; **+ Add wheel** adds a second one (2 at most). The second wheel can't be removed once added.
+- First visit starts with two wheels: **Pitches** (A, A#/Bb, B, C, C#/Db, D, Eb/D#, E, F, F#/Gb, G, G#/Ab) and **Chords** (Major, Minor, Dominant). If you only have one wheel (for example after loading a one-wheel setup), **+ Add wheel** adds a second one (2 at most).
 - Each wheel has its own name, entries, colour palette and **Size** control (160 to 900 px): drag the slider, or use the arrow buttons beside it to change the size 1 px at a time (hold an arrow to keep going).
-- Click a wheel or its **Spin** button to spin that wheel. **Spin all** (the big button just below the wheels, or Ctrl/Cmd + Enter) spins both together.
+- Click a wheel or its **Spin** button to spin that wheel. **Spin** (the big button just below the wheels, or Ctrl/Cmd + Enter) spins both together.
 - Spin animation: the wheel slows down gradually, with a ticking sound and a pointer that flicks at each slice.
 
 **Entries panel (right side)**
@@ -25,7 +25,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 - Shows the most-picked entry. Copy results (numbered list) or clear them. Keeps the last 500.
 
 **Winner popup**
-- Shows the winner, or both winners after Spin all, with confetti and a fanfare.
+- Shows the winner, or both winners after Spin, with confetti and a fanfare.
 - **Close** and **Spin again**. Spin again spins the same wheel(s) again. Enter presses Spin again; Esc closes.
 
 **Save / Load**
@@ -36,6 +36,9 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 **Customize**
 - Page title, spin time (1 to 20 seconds), colour palette per wheel (Carnival, Classic, Pastel, Ocean, Sunset, Ink).
 - Sound on/off, confetti on/off, remove winners automatically when the popup closes.
+
+**Wheels only**
+- **Wheels only** in the header hides the title, buttons, panel and size controls, leaving just the wheels and the **Spin** button. Press Esc or **Show controls** (top-right corner) to bring everything back. The page remembers which mode you were in.
 
 **Other**
 - Full screen button, light and dark themes, works on phones (layout stacks under 900 px), respects reduced-motion settings.
@@ -53,7 +56,8 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 - `spin`: animates one or more wheels (ease-out over the spin time), then `showWin`.
 - `showWin` / `renderWin` / `closeWin`: winner popup. `renderResults`: Results tab.
 - `snap` / `loadSetup` / `openSav`: Save / Load dialog (saved setups in `presets`).
-- `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel.
+- `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel. `setFocus`: Wheels only mode.
+- `DEFAULTS`: the two wheels a first-time visitor starts with.
 - Sounds are made with the Web Audio API (no audio files). Fonts: Fredoka and Nunito from Google Fonts.
 
 ## Change history (5 Dec 2026)
@@ -67,3 +71,4 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 7. Published to GitHub Pages; fixed the wheel switcher showing with only one wheel.
 8. Added Save / Load for wheel setups, with backup code and file.
 9. Added arrow buttons to the Size control for 1 px steps; moved Spin all to just below the wheels.
+10. Added Wheels only mode; renamed Spin all to Spin; first visit starts with the Pitches and Chords wheels.
