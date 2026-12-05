@@ -36,6 +36,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
   <h1 id="title">Spin the Wheel</h1>
   <button class="go" id="spinAll" type="button" hidden>Spin all</button>
   <button class="ghost" id="addW" type="button">+ Add wheel</button>
+  <button class="ghost" id="savBtn" type="button">Save / Load</button>
   <button class="ghost" id="panelBtn" type="button" aria-controls="side" aria-expanded="true">Hide panel</button>
   <button class="ghost" id="fsBtn" type="button">Full screen</button>
   <button class="ghost" id="cfgBtn" type="button">Customize</button>
@@ -154,6 +155,15 @@ textarea:read-only{opacity:.7}
 .tog{display:flex;align-items:center;gap:10px;font-weight:600;min-height:32px}.tog input{width:20px;height:20px;accent-color:var(--hot)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14183a;color:#fff;padding:10px 18px;border-radius:12px;z-index:70;font-weight:700;max-width:90vw}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+.card.wide{width:min(100%,560px)}
+.sub{font:600 17px/1.2 Fredoka,sans-serif;margin:0 0 8px}
+.svrow{display:flex;gap:8px;flex-wrap:wrap}.svrow input{flex:1 1 200px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:16px Nunito,sans-serif;padding:0 12px}
+.svl{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:240px;overflow:auto}
+.svl li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.svl .nm{flex:1 1 160px;font-weight:700;overflow-wrap:anywhere}.svl small{display:block;color:var(--muted);font-weight:600;font-size:13px}
+.svl button{min-height:40px;padding:0 12px}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer;min-height:44px;border-radius:12px;padding:0 16px;font-weight:700}
+#svPaste{height:84px;font-size:14px;margin-top:8px}
 </style>
 <div class="ov" id="winOv" hidden role="dialog" aria-modal="true" aria-labelledby="wBand">
   <div class="card">
@@ -177,6 +187,33 @@ textarea:read-only{opacity:.7}
       </div>
     </div>
     <div class="acts"><button class="pri" id="cfgClose" type="button">Done</button></div>
+  </div>
+</div>
+<div class="ov" id="savOv" hidden role="dialog" aria-modal="true" aria-labelledby="savH">
+  <div class="card wide">
+    <div class="band" style="background:var(--hot)" id="savH">Save / Load wheels</div>
+    <div class="body">
+      <p class="note" style="margin:0;font-size:14px">Your wheels are already kept in this browser. Save a setup under a name to switch between setups, or use a backup code or file to move them to another browser or site.</p>
+      <div>
+        <h3 class="sub">Save current wheels</h3>
+        <div class="svrow"><input type="text" id="svName" maxlength="60" aria-label="Setup name"><button class="pri" id="svSave" type="button">Save</button></div>
+      </div>
+      <div>
+        <h3 class="sub">Saved setups</h3>
+        <ul class="svl" id="svList"></ul>
+      </div>
+      <div>
+        <h3 class="sub">Backup and move</h3>
+        <div class="svrow">
+          <button class="btn" id="svCopy" type="button">Copy code</button>
+          <button class="btn" id="svDl" type="button">Download file</button>
+          <label class="btn filebtn">Open file<input type="file" id="svFile" accept=".json,application/json" hidden></label>
+        </div>
+        <textarea id="svPaste" placeholder="Paste a backup code here" spellcheck="false" aria-label="Backup code"></textarea>
+        <div class="svrow" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="svPasteGo" type="button">Load from code</button></div>
+      </div>
+    </div>
+    <div class="acts"><button class="pri" id="savClose" type="button">Done</button></div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -305,7 +342,7 @@ function fanfare(){[523,659,784,1047].forEach((f,i)=>beep(f,.32,'triangle',.16,i
 
 /* ---------- spin ---------- */
 function spin(list){
-  if(!$('#cfgOv').hidden||!$('#winOv').hidden)return;
+  if(!$('#cfgOv').hidden||!$('#winOv').hidden||!$('#savOv').hidden)return;
   const go=list.filter(w=>w.segs.length&&!w.spinning);if(!go.length){if(!aw().segs.length)ta.focus();return}
   audio();const wins=[];let pending=go.length;
   go.forEach(w=>{
@@ -375,6 +412,49 @@ setPanel(!!store.get('hidePanel',false));
 $('#fsBtn').onclick=()=>{const el=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();
   else if(el.requestFullscreen)el.requestFullscreen().catch(()=>toast('Full screen isn’t available here'));else toast('Full screen isn’t available here')};
 
+/* ---------- saved setups ---------- */
+let presets=store.get('presets',[]);if(!Array.isArray(presets))presets=[];
+const BEFORE='Before loading';
+const defName=()=>wheels.map(w=>w.name).join(' + ');
+const snap=name=>({app:'spin-the-wheel',v:1,name,saved:Date.now(),title:cfg.title,dur:cfg.dur,wheels:wheels.map(w=>({name:w.name,entries:w.entries,size:w.size,pal:w.pal}))});
+const sameSetup=(a,b)=>JSON.stringify(a.wheels)===JSON.stringify(b.wheels);
+const valid=o=>o&&typeof o==='object'&&Array.isArray(o.wheels)&&o.wheels.length>0&&o.wheels.every(w=>w&&typeof w==='object');
+function savePresets(){presets=presets.slice(0,50);store.set('presets',presets)}
+function renderSaved(){const l=$('#svList');
+  if(!presets.length){l.innerHTML='<li class="empty" style="display:block;padding:16px">No saved setups yet.</li>';return}
+  l.innerHTML=presets.map((p,i)=>`<li><span class="nm">${esc(p.name)}<small>${p.wheels.map(w=>esc(w.name||'Wheel')).join(' + ')} · ${esc(new Date(p.saved).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></span><button class="btn" type="button" data-a="load" data-i="${i}">Load</button><button class="btn" type="button" data-a="del" data-i="${i}">Delete</button></li>`).join('')}
+function loadSetup(o,label){
+  if(anySpin())return toast('Wait for the wheels to stop first');
+  if(!valid(o))return toast('That isn’t a saved wheel setup');
+  const cur=snap(BEFORE);let kept=false;
+  if(!sameSetup(cur,o)&&!presets.some(p=>sameSetup(p,cur))){presets=presets.filter(p=>p.name!==BEFORE);presets.unshift(cur);savePresets();kept=true}
+  wheels=o.wheels.slice(0,MAXW).map((w,i)=>mkWheel({name:w.name,entries:w.entries,size:w.size,pal:w.pal},i));active=0;
+  if(typeof o.title==='string')cfg.title=o.title.slice(0,60);
+  if(+o.dur>=1&&+o.dur<=20)cfg.dur=Math.round(+o.dur);
+  applyCfg();saveW();build();renderResults();renderSaved();closeSav();
+  toast(`Loaded “${label||o.name||'setup'}”`+(kept?`. Your previous wheels are saved as “${BEFORE}”.`:''))}
+function openSav(){$('#svName').value=defName();$('#svPaste').value='';renderSaved();$('#savOv').hidden=false;$('#svName').focus();$('#svName').select()}
+function closeSav(){if($('#savOv').hidden)return;$('#savOv').hidden=true;$('#savBtn').focus()}
+$('#savBtn').onclick=openSav;$('#savClose').onclick=closeSav;
+$('#savOv').addEventListener('click',e=>{if(e.target.id==='savOv')closeSav()});
+function doSave(){const n=$('#svName').value.trim()||defName();const i=presets.findIndex(p=>p.name===n);if(i>=0)presets.splice(i,1);
+  presets.unshift(snap(n));savePresets();renderSaved();toast(i>=0?`Updated “${n}”`:`Saved “${n}”`)}
+$('#svSave').onclick=doSave;$('#svName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSave()}});
+$('#svList').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const p=presets[+b.dataset.i];if(!p)return;
+  if(b.dataset.a==='load')return loadSetup(p,p.name);
+  if(b.dataset.armed){presets.splice(+b.dataset.i,1);savePresets();renderSaved();toast(`Deleted “${p.name}”`);return}
+  b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete'}},3000)});
+$('#svCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(snap(defName())));toast('Backup code copied. Paste it into Save / Load on the other site.')}
+  catch(e){$('#svPaste').value=JSON.stringify(snap(defName()));$('#svPaste').select();toast('Copy was blocked. The code is in the box below; copy it from there.')}};
+$('#svPasteGo').onclick=()=>{const t=$('#svPaste').value.trim();if(!t)return toast('Paste a backup code first');
+  try{loadSetup(JSON.parse(t))}catch(e){toast('That code isn’t a saved wheel setup')}};
+if(window.self!==window.top)$('#svDl').hidden=true;
+$('#svDl').onclick=()=>{try{const s=snap(defName()),b=new Blob([JSON.stringify(s,null,2)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=(s.name.replace(/[^\w\- ]+/g,' ').replace(/\s+/g,' ').trim()||'wheels')+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)}catch(e){toast('Download isn’t available here; use Copy code')}};
+$('#svFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());loadSetup(o,o.name||f.name)}catch(err){toast('That file isn’t a saved wheel setup')}};
+
 /* ---------- confetti + toast ---------- */
 const cc=$('#confetti'),cx=cc.getContext('2d');let parts=[],cfOn=false;
 function confetti(cols){if(!cfg.confetti||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=devicePixelRatio||1;
@@ -389,7 +469,7 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clea
 /* ---------- keys ---------- */
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();spin(wheels)}
-  else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg()}
+  else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg();else if(!$('#savOv').hidden)closeSav()}
 });
 
 applyCfg();build();renderResults();

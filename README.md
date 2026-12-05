@@ -4,6 +4,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 - Live site: https://nicoicon22.github.io/spin-the-wheel/
 - claude.ai version: https://claude.ai/artifact/R3rk716UCuheSuzBdN5WPG
+- GitHub repository: https://github.com/NicoIcon22/spin-the-wheel
 
 ## Features
 
@@ -27,6 +28,11 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 - Shows the winner, or both winners after Spin all, with confetti and a fanfare.
 - **Close** and **Spin again**. Spin again spins the same wheel(s) again. Enter presses Spin again; Esc closes.
 
+**Save / Load**
+- Save the current wheels (names, entries, sizes, colours, plus spin time and page title) under a name, and load any saved setup later. Saving with an existing name updates it.
+- Loading a setup replaces the current wheels. If the current wheels weren't saved, they're kept first as “Before loading”.
+- Backup and move: **Copy code** / **Load from code**, **Download file** / **Open file** (.json). Use these to move setups between browsers, or between the claude.ai page and the GitHub Pages site. (Download file is hidden inside claude.ai, where downloads are blocked.)
+
 **Customize**
 - Page title, spin time (1 to 20 seconds), colour palette per wheel (Carnival, Classic, Pastel, Ocean, Sunset, Ink).
 - Sound on/off, confetti on/off, remove winners automatically when the popup closes.
@@ -36,7 +42,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 ## How data is kept
 
-Everything is saved in the viewer's own browser (`localStorage`, keys starting with `wheel:`): wheels, entries, sizes, palettes, settings, results and whether the panel is hidden. Nothing is sent anywhere, and other people opening the link see their own copy, not yours.
+Everything is saved in the viewer's own browser (`localStorage`, keys starting with `wheel:`): wheels, entries, sizes, palettes, settings, results, saved setups (up to 50) and whether the panel is hidden. Nothing is sent anywhere, and other people opening the link see their own copy, not yours.
 
 ## Code map (index.html)
 
@@ -46,6 +52,7 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 - `draw`: draws one wheel on its canvas. `current`: which slice is under the pointer.
 - `spin`: animates one or more wheels (ease-out over the spin time), then `showWin`.
 - `showWin` / `renderWin` / `closeWin`: winner popup. `renderResults`: Results tab.
+- `snap` / `loadSetup` / `openSav`: Save / Load dialog (saved setups in `presets`).
 - `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel.
 - Sounds are made with the Web Audio API (no audio files). Fonts: Fredoka and Nunito from Google Fonts.
 
@@ -57,3 +64,5 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 4. Removed the Remove / Remove all buttons from the winner popup.
 5. Added a Spin again button to the winner popup.
 6. Added Hide panel / Show panel to the header.
+7. Published to GitHub Pages; fixed the wheel switcher showing with only one wheel.
+8. Added Save / Load for wheel setups, with backup code and file.
