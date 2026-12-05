@@ -10,6 +10,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 **Wheels**
 - First visit starts with two wheels: **Pitches** (A, A#/Bb, B, C, C#/Db, D, Eb/D#, E, F, F#/Gb, G, G#/Ab) and **Chords** (Major, Minor, Dominant). If you only have one wheel (for example after loading a one-wheel setup), **+ Add wheel** adds a second one (2 at most).
+- On phones (screens up to 600 px wide) both wheels open at 340 px; the size control still works.
 - Each wheel has its own name, entries, colour palette and **Size** control (160 to 900 px) under the wheel name: drag the slider, or use the arrow buttons beside it to change the size 1 px at a time (hold an arrow to keep going). The control is always at least 380 px wide, so it stays easy to use even when the wheel is small.
 - Click a wheel or its **Spin** button to spin that wheel. **Spin** (the big button just below the wheels, or Ctrl/Cmd + Enter) spins both together.
 - Spin animation: the wheel slows down gradually, with a ticking sound and a pointer that flicks at each slice.
@@ -26,7 +27,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 **Winner popup**
 - Shows the winner, or both winners after Spin, with confetti and a fanfare.
-- **Close** and **Spin again**. Spin again spins the same wheel(s) again. Enter presses Spin again; Esc closes.
+- **Close** and **Spin again**. Spin again spins the same wheel(s) again. Enter (or Ctrl/Cmd + Enter) presses Spin again; Esc closes.
 - Optional (in Customize): **Close the winner message automatically** after 1 to 30 seconds, with a countdown in the message, and **Then spin again automatically**, which keeps spinning the same wheel(s) in a loop. Press **Close** or Esc to stop the loop.
 
 **Save / Load**
@@ -79,3 +80,5 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 12. Clean view: big SPIN button between the two wheels; the small Spin buttons stay in the wheel centres.
 13. Wider, more spaced-out size controls on their own row under each wheel name.
 14. Customize: close the winner message automatically after N seconds, and optionally spin again automatically.
+15. Winner message and Spin buttons respond to a single press on every device; Ctrl/Cmd + Enter acts as Spin again while the message is open; Clean view keeps the pointer visible while the message is open.
+16. Wheels open at 340 px on phones.
