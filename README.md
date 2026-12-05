@@ -27,6 +27,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 **Winner popup**
 - Shows the winner, or both winners after Spin, with confetti and a fanfare.
 - **Close** and **Spin again**. Spin again spins the same wheel(s) again. Enter presses Spin again; Esc closes.
+- Optional (in Customize): **Close the winner message automatically** after 1 to 30 seconds, with a countdown in the message, and **Then spin again automatically**, which keeps spinning the same wheel(s) in a loop. Press **Close** or Esc to stop the loop.
 
 **Save / Load**
 - Save the current wheels (names, entries, sizes, colours, plus spin time and page title) under a name, and load any saved setup later. Saving with an existing name updates it.
@@ -35,7 +36,7 @@ A random picker inspired by wheelofnames.com, built as a single self-contained H
 
 **Customize**
 - Page title, spin time (1 to 20 seconds), colour palette per wheel (Carnival, Classic, Pastel, Ocean, Sunset, Ink).
-- Sound on/off, confetti on/off, remove winners automatically when the popup closes, show the Spin button in Clean view.
+- Sound on/off, confetti on/off, remove winners automatically when the popup closes, show the Spin button in Clean view, close the winner message automatically after N seconds, then spin again automatically.
 
 **Clean view**
 - **Clean view** (the yellow button at the start of the header) hides the title, buttons, panel, size controls and wheel names, leaving just the wheels (with their own Spin buttons in the centre) and a big **SPIN** button between the two wheels that spins both. With only one wheel, the Spin button sits below it. After 2 seconds without moving the mouse, the corner **Show controls** button and the mouse pointer fade out too.
@@ -56,7 +57,7 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 - `build` / `chrome`: create the wheel elements and sync the header, panel and wheel chips.
 - `draw`: draws one wheel on its canvas. `current`: which slice is under the pointer.
 - `spin`: animates one or more wheels (ease-out over the spin time), then `showWin`.
-- `showWin` / `renderWin` / `closeWin`: winner popup. `renderResults`: Results tab.
+- `showWin` / `renderWin` / `closeWin`: winner popup; `startCd` / `stopCd`: its auto-close countdown. `renderResults`: Results tab.
 - `snap` / `loadSetup` / `openSav`: Save / Load dialog (saved setups in `presets`).
 - `openCfg` / `applyCfg`: Customize dialog. `setPanel`: hide/show the side panel. `setFocus` / `wake`: Clean view and its auto-hide.
 - `DEFAULTS`: the two wheels a first-time visitor starts with.
@@ -77,3 +78,4 @@ Everything is saved in the viewer's own browser (`localStorage`, keys starting w
 11. Renamed Wheels only to Clean view and moved it to the front of the header; the corner button and mouse pointer now fade out; option to hide the Spin button in Clean view.
 12. Clean view: big SPIN button between the two wheels; the small Spin buttons stay in the wheel centres.
 13. Wider, more spaced-out size controls on their own row under each wheel name.
+14. Customize: close the winner message automatically after N seconds, and optionally spin again automatically.
