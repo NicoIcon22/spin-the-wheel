@@ -14,7 +14,7 @@
    LAYOUT: wheels left (each sized by its own slider), entries/results card right; stacks under 900px. */
 :root{color-scheme:light dark;--stage:light-dark(#2440e8,#0f1640);--panel:light-dark(#fff,#1a2152);--ink:light-dark(#14183a,#eef0ff);--muted:light-dark(#5b6190,#a8aee0);--line:light-dark(#e3e5f3,#2f3878);--field:light-dark(#f6f7fd,#121946);--accent:#ffd23f;--hot:#e63946}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--stage);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,.fd{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
 button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700}
