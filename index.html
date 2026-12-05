@@ -70,7 +70,8 @@ body.focus .stage{grid-template-columns:minmax(0,1fr);min-height:100vh;align-con
 .exitf{position:fixed;top:12px;right:12px;z-index:30;opacity:.45;min-height:40px;padding:0 14px;font-size:14px}.exitf:hover,.exitf:focus-visible{opacity:1}
 body:not(.focus) .exitf{display:none}
 .exitf{transition:opacity .4s}body.focus.idle .exitf{opacity:0;pointer-events:none}body.focus.idle,body.focus.idle *{cursor:none!important}
-body.focus.nospin .allrow{display:none}
+body.focus.nospin .allrow,body.focus.nospin .mid{display:none}
+.mid{display:none}body.focus .mid{display:flex;align-self:center}body.focus .wheels.two~.allrow{display:none}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.side{width:100%;max-width:640px;margin:0 auto}}
 </style>
 <main class="stage" id="stage">
@@ -289,7 +290,7 @@ $('#wNameIn').addEventListener('input',e=>{aw().name=e.target.value||`Wheel ${ac
 const ro=new ResizeObserver(es=>es.forEach(en=>{const w=wheels.find(x=>x.cv===en.target);if(w)sizeCv(w)}));
 function sizeCv(w){const r=w.cv.getBoundingClientRect(),d=devicePixelRatio||1;w.cv.width=Math.round(r.width*d);w.cv.height=Math.round(r.height*d);draw(w)}
 function build(){
-  ro.disconnect();area.innerHTML='';
+  ro.disconnect();area.innerHTML='';area.classList.toggle('two',wheels.length>1);
   wheels.forEach((w,i)=>{
     const el=tpl.content.firstElementChild.cloneNode(true);w.el=el;
     w.cv=el.querySelector('canvas');w.ctx=w.cv.getContext('2d');w.ptr=el.querySelector('.ptr');w.hub=el.querySelector('.hub');
@@ -306,6 +307,7 @@ function build(){
     const go=()=>{select(w);spin([w])};w.cv.onclick=go;w.hub.onclick=go;
     el.querySelector('.chip').onclick=()=>{select(w);setPanel(false)};
     area.appendChild(el);ro.observe(w.cv);update(w,false);
+    if(i===0&&wheels.length>1){const m=document.createElement('div');m.className='mid';m.innerHTML='<button class="go big" type="button">SPIN</button>';m.firstChild.onclick=()=>spin(wheels);area.appendChild(m)}
   });
   chrome(true);
 }
