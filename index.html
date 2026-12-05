@@ -39,6 +39,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
   <button class="ghost" id="panelBtn" type="button" aria-controls="side" aria-expanded="true">Hide panel</button>
   <button class="ghost" id="fsBtn" type="button">Full screen</button>
   <button class="ghost" id="cfgBtn" type="button">Customize</button>
+  <button class="ghost" id="focusBtn" type="button">Wheels only</button>
 </header>
 
 <style>
@@ -64,12 +65,17 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .hint{color:rgba(255,255,255,.85);font-size:14px;text-align:center;margin:18px 0 0}
 kbd{font:600 13px Nunito,sans-serif;background:rgba(255,255,255,.18);border-radius:6px;padding:1px 6px}
 .stage.full{grid-template-columns:minmax(0,1fr)}.stage.full .side{display:none}
+body.focus .top,body.focus .side,body.focus .wbar,body.focus .hint{display:none}
+body.focus .stage{grid-template-columns:minmax(0,1fr);min-height:100vh;align-content:center}
+.exitf{position:fixed;top:12px;right:12px;z-index:30;opacity:.45;min-height:40px;padding:0 14px;font-size:14px}.exitf:hover,.exitf:focus-visible{opacity:1}
+body:not(.focus) .exitf{display:none}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.side{width:100%;max-width:640px;margin:0 auto}}
 </style>
 <main class="stage" id="stage">
   <div>
     <div class="wheels" id="wheels"></div>
-    <div class="allrow"><button class="go big" id="spinAll" type="button" hidden>Spin all</button></div>
+    <div class="allrow"><button class="go big" id="spinAll" type="button" hidden>Spin</button></div>
+    <button class="ghost exitf" id="exitF" type="button">Show controls</button>
     <p class="hint" id="hint">Click the wheel or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin</p>
   </div>
   <template id="wtpl">
@@ -235,13 +241,14 @@ const PAL={
   mono:['Ink',['#14183a','#3b4170','#6a70a3','#9aa0cc']]
 };
 const DPAL=['carnival','ocean','sunset','pastel'];
+const DEFAULTS=[{name:'Pitches',entries:'A\nA#/Bb\nB\nC\nC#/Db\nD\nEb/D#\nE\nF\nF#/Gb\nG\nG#/Ab',size:420,pal:'carnival'},{name:'Chords',entries:'Major\nMinor\nDominant',size:420,pal:'ocean'}];
 const SAMPLES=['Ali\nBeatriz\nCharles\nDiya\nEric\nFatima\nGabriel\nHanna','Pizza\nTacos\nSushi\nBurgers\nCurry\nSalad','Monday\nTuesday\nWednesday\nThursday\nFriday','Red\nBlue\nGreen\nYellow'];
 const store={get(k,d){try{const v=localStorage.getItem('wheel:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wheel:'+k,JSON.stringify(v))}catch(e){}}};
 const cfg=Object.assign({title:'Spin the Wheel',dur:7,sound:true,confetti:true,auto:false},store.get('cfg',{}));
 const clampSize=v=>Math.max(160,Math.min(900,Math.round(v)||560));
 const mkWheel=(o,i)=>({name:String(o.name||`Wheel ${i+1}`),entries:String(o.entries??''),size:clampSize(+o.size),pal:PAL[o.pal]?o.pal:DPAL[i%4],rot:0,segs:[],spinning:false,undo:[]});
 let saved=store.get('wheels',null);
-if(!Array.isArray(saved)||!saved.length)saved=[{name:'Wheel 1',entries:store.get('entries',SAMPLES[0]),size:560,pal:cfg.pal}];
+if(!Array.isArray(saved)||!saved.length)saved=DEFAULTS;
 let wheels=saved.slice(0,MAXW).map(mkWheel), active=Math.max(0,Math.min(+store.get('active',0)||0,wheels.length-1));
 let results=store.get('results',[]); if(!Array.isArray(results))results=[];
 const ta=$('#entries'), area=$('#wheels'), tpl=$('#wtpl');
@@ -307,7 +314,7 @@ function chrome(fillInputs){
   if(fillInputs){ta.value=w.entries;$('#wNameIn').value=w.name}
   ta.readOnly=w.spinning;$('#undoB').disabled=!w.undo.length;
   $('#nE').textContent=w.segs.length;$('#sampleNote').hidden=!SAMPLES.includes(w.entries);
-  $('#spinAll').hidden=!many;
+  $('#spinAll').hidden=!many&&!document.body.classList.contains('focus');
   $('#addW').disabled=wheels.length>=MAXW||anySpin();$('#addW').hidden=wheels.length>=MAXW;
   $('#hint').innerHTML=many?'Click a wheel to spin it, or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin them all':'Click the wheel or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to spin';
 }
@@ -479,10 +486,13 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clea
 /* ---------- keys ---------- */
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();spin(wheels)}
-  else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg();else if(!$('#savOv').hidden)closeSav()}
+  else if(e.key==='Escape'){if(!$('#winOv').hidden)closeWin();else if(!$('#cfgOv').hidden)closeCfg();else if(!$('#savOv').hidden)closeSav();else if(document.body.classList.contains('focus'))setFocus(false)}
 });
 
-applyCfg();build();renderResults();
+function setFocus(on){document.body.classList.toggle('focus',on);store.set('focus',on);chrome(false)}
+$('#focusBtn').onclick=()=>{setFocus(true);toast('Press Esc or \u201cShow controls\u201d in the corner to bring the controls back.')};
+$('#exitF').onclick=()=>setFocus(false);
+applyCfg();build();renderResults();setFocus(!!store.get('focus',false));
 document.fonts&&document.fonts.ready.then(()=>wheels.forEach(draw));
 }
 </script>
